@@ -1,0 +1,1798 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>Meu Financeiro</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<style>
+  :root{
+    --bg:#F4F6F8;
+    --card:#FFFFFF;
+    --ink:#101828;
+    --ink-soft:#5B6472;
+    --line:#E4E8ED;
+    --navy:#0F2438;
+    --navy-2:#17324D;
+    --teal:#0B8C82;
+    --teal-bg:#E4F5F3;
+    --red:#D64545;
+    --red-bg:#FBE9E9;
+    --amber:#C77D0A;
+    --amber-bg:#FBF0DD;
+    --radius:14px;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+  html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    -webkit-font-smoothing:antialiased;}
+  .num{font-variant-numeric:tabular-nums;font-feature-settings:"tnum";}
+  #app{max-width:560px;margin:0 auto;min-height:100vh;display:flex;flex-direction:column;padding-bottom:86px;}
+
+  header.top{background:linear-gradient(160deg,var(--navy) 0%,var(--navy-2) 100%);color:#fff;
+    padding:22px 18px 20px;position:relative;overflow:hidden;}
+  header.top::after{content:"";position:absolute;right:-40px;top:-40px;width:160px;height:160px;
+    border-radius:50%;background:rgba(255,255,255,0.05);}
+  header.top .brand{font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:#9FB4C7;font-weight:600;}
+  header.top .saldo-label{font-size:13px;color:#9FB4C7;margin-top:10px;}
+  header.top .saldo-valor{font-size:34px;font-weight:700;margin-top:2px;letter-spacing:-0.02em;}
+  header.top .saldo-data{font-size:12.5px;color:#B9C8D6;margin-top:4px;}
+  header.top .chip-row{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap;}
+  .chip{background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.12);
+    border-radius:100px;padding:6px 12px;font-size:12px;color:#DCE7F0;display:flex;gap:6px;align-items:center;}
+  .chip b{color:#fff;}
+
+  nav.tabs{display:flex;background:var(--card);border-bottom:1px solid var(--line);
+    position:sticky;top:0;z-index:20;}
+  nav.tabs button{flex:1;border:none;background:none;padding:13px 4px;font-size:13.5px;font-weight:600;
+    color:var(--ink-soft);cursor:pointer;position:relative;font-family:inherit;}
+  nav.tabs button.active{color:var(--navy);}
+  nav.tabs button.active::after{content:"";position:absolute;left:14px;right:14px;bottom:0;height:3px;
+    background:var(--teal);border-radius:3px 3px 0 0;}
+
+  main{padding:16px;flex:1;}
+  .view{display:none;animation:fadein .18s ease;}
+  .view.active{display:block;}
+  @keyframes fadein{from{opacity:0;transform:translateY(4px);}to{opacity:1;transform:none;}}
+
+  .card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
+    padding:16px;margin-bottom:14px;}
+  .card h3{margin:0 0 4px;font-size:15px;font-weight:700;color:var(--navy);}
+  .card .sub{font-size:12.5px;color:var(--ink-soft);margin-bottom:12px;}
+
+  .btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;border:none;
+    border-radius:10px;padding:11px 16px;font-size:14px;font-weight:600;cursor:pointer;font-family:inherit;
+    transition:transform .05s;}
+  .btn:active{transform:scale(0.97);}
+  .btn-primary{background:var(--navy);color:#fff;width:100%;}
+  .btn-teal{background:var(--teal);color:#fff;}
+  .btn-ghost{background:transparent;color:var(--navy);border:1.5px solid var(--line);}
+  .btn-danger-ghost{background:transparent;color:var(--red);border:1.5px solid #F3D2D2;}
+  .btn-sm{padding:7px 11px;font-size:12.5px;border-radius:8px;}
+  .btn[disabled]{opacity:.5;pointer-events:none;}
+
+  input[type=file]{display:none;}
+  .drop{border:2px dashed #C7D2DC;border-radius:12px;padding:22px 14px;text-align:center;cursor:pointer;
+    background:#FAFBFC;display:block;}
+  .drop:active{background:#F0F3F5;}
+  .drop .ic{font-size:26px;margin-bottom:6px;}
+  .drop .t1{font-weight:600;font-size:14px;color:var(--navy);}
+  .drop .t2{font-size:12px;color:var(--ink-soft);margin-top:2px;}
+
+  .row{display:flex;justify-content:space-between;align-items:center;gap:10px;}
+  .lbl{font-size:12.5px;color:var(--ink-soft);}
+
+  input[type=text],input[type=number],input[type=date],select,textarea{
+    width:100%;padding:10px 11px;border:1.5px solid var(--line);border-radius:9px;font-size:14.5px;
+    font-family:inherit;background:#fff;color:var(--ink);}
+  input:focus,select:focus{outline:2px solid var(--teal);outline-offset:1px;border-color:var(--teal);}
+  label.field{display:block;margin-bottom:10px;}
+  label.field span{display:block;font-size:12.5px;color:var(--ink-soft);margin-bottom:5px;font-weight:600;}
+
+  .seg2{display:flex;background:#EEF1F4;border-radius:10px;padding:3px;margin-bottom:10px;}
+  .seg2 button{flex:1;border:none;background:none;padding:9px 4px;font-size:13.5px;font-weight:700;
+    color:var(--ink-soft);border-radius:8px;cursor:pointer;font-family:inherit;}
+  .seg2 button.on-credito{background:var(--teal);color:#fff;}
+  .seg2 button.on-debito{background:var(--red);color:#fff;}
+
+  .tx-day{margin-bottom:14px;}
+  .tx-day-head{display:flex;justify-content:space-between;align-items:baseline;padding:2px 2px 8px;}
+  .tx-day-head .d{font-size:13px;font-weight:700;color:var(--navy);}
+  .tx-day-head .s{font-size:12.5px;color:var(--ink-soft);}
+  .tx-item{display:flex;justify-content:space-between;gap:10px;padding:10px 2px;border-bottom:1px solid var(--line);cursor:pointer;}
+  .tx-item:active{background:#FAFBFC;}
+  .tx-item:last-child{border-bottom:none;}
+  .tx-item .desc{font-size:13.5px;line-height:1.35;color:var(--ink);}
+  .tx-item .doc{font-size:11px;color:#98A2B3;margin-top:2px;}
+  .tx-item .cat{display:inline-block;font-size:10.5px;font-weight:700;padding:2px 7px;border-radius:100px;margin-top:4px;
+    background:#EEF1F4;color:var(--ink-soft);}
+  .tx-item .val{font-size:14.5px;font-weight:700;white-space:nowrap;}
+  .val.credito{color:var(--teal);}
+  .val.debito{color:var(--red);}
+
+  .badge{display:inline-block;padding:3px 9px;border-radius:100px;font-size:11px;font-weight:700;}
+  .badge.ok{background:var(--teal-bg);color:var(--teal);}
+  .badge.warn{background:var(--amber-bg);color:var(--amber);}
+  .badge.bad{background:var(--red-bg);color:var(--red);}
+  .badge.muted{background:#EEF1F4;color:var(--ink-soft);}
+
+  .conta-item{border:1px solid var(--line);border-radius:12px;padding:13px;margin-bottom:10px;}
+  .conta-item .top-row{display:flex;justify-content:space-between;align-items:flex-start;gap:8px;}
+  .conta-item .nome{font-weight:700;font-size:14.5px;}
+  .conta-item .meta{font-size:12px;color:var(--ink-soft);margin-top:3px;}
+  .conta-item .valor{font-size:15px;font-weight:700;color:var(--navy);white-space:nowrap;}
+  .conta-item .actions{display:flex;gap:8px;margin-top:11px;flex-wrap:wrap;}
+  .match-box{margin-top:10px;background:var(--teal-bg);border-radius:9px;padding:9px 10px;font-size:12.5px;color:#0B6B63;}
+  .match-box b{display:block;margin-bottom:2px;}
+
+  .switch{position:relative;display:inline-block;width:38px;height:22px;flex-shrink:0;}
+  .switch input{opacity:0;width:0;height:0;}
+  .slider{position:absolute;cursor:pointer;inset:0;background:#D9DEE4;border-radius:22px;transition:.15s;}
+  .slider::before{content:"";position:absolute;height:16px;width:16px;left:3px;top:3px;background:#fff;
+    border-radius:50%;transition:.15s;}
+  input:checked + .slider{background:var(--teal);}
+  input:checked + .slider::before{transform:translateX(16px);}
+
+  .empty{text-align:center;padding:30px 10px;color:var(--ink-soft);}
+  .empty .ic{font-size:30px;margin-bottom:8px;}
+  .empty .t1{font-weight:700;color:var(--navy);font-size:14.5px;margin-bottom:3px;}
+  .empty .t2{font-size:13px;}
+
+  .kpi-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+  .kpi{border-radius:12px;padding:14px;}
+  .kpi.credito{background:var(--teal-bg);}
+  .kpi.debito{background:var(--red-bg);}
+  .kpi .lbl2{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.03em;}
+  .kpi.credito .lbl2{color:#0B7A72;}
+  .kpi.debito .lbl2{color:#B93A3A;}
+  .kpi .v{font-size:19px;font-weight:800;margin-top:4px;}
+  .kpi.credito .v{color:#086158;}
+  .kpi.debito .v{color:#8F2C2C;}
+
+  .bar-wrap{background:#EEF1F4;border-radius:8px;height:10px;overflow:hidden;display:flex;margin-top:14px;}
+  .bar-c{background:var(--teal);height:100%;}
+  .bar-d{background:var(--red);height:100%;}
+
+  .balanco-box{margin-top:14px;padding:14px;border-radius:12px;text-align:center;}
+  .balanco-box.pos{background:var(--teal-bg);}
+  .balanco-box.neg{background:var(--red-bg);}
+  .balanco-box .l{font-size:12px;color:var(--ink-soft);font-weight:600;text-transform:uppercase;letter-spacing:.03em;}
+  .balanco-box .v{font-size:24px;font-weight:800;margin-top:3px;}
+  .balanco-box.pos .v{color:#086158;}
+  .balanco-box.neg .v{color:#8F2C2C;}
+
+  .cat-row{margin-bottom:10px;}
+  .cat-row .cr-top{display:flex;justify-content:space-between;font-size:13px;margin-bottom:5px;}
+  .cat-row .cr-top .nm{font-weight:600;color:var(--ink);}
+  .cat-row .cr-top .vv{font-weight:700;}
+  .cat-row .cr-bar{height:7px;border-radius:5px;background:#EEF1F4;overflow:hidden;}
+  .cat-row .cr-bar > div{height:100%;border-radius:5px;}
+
+  .timeline-item{display:flex;gap:10px;padding:9px 0;border-bottom:1px dashed var(--line);}
+  .timeline-item:last-child{border-bottom:none;}
+  .timeline-item .dot{width:8px;height:8px;border-radius:50%;background:var(--amber);margin-top:5px;flex-shrink:0;}
+  .timeline-item .body{flex:1;}
+  .timeline-item .nm{font-size:13.5px;font-weight:600;}
+  .timeline-item .dt{font-size:11.5px;color:var(--ink-soft);}
+  .timeline-item .vv{font-size:13.5px;font-weight:700;color:var(--red);white-space:nowrap;}
+  .timeline-item .after{font-size:11px;color:var(--ink-soft);margin-top:2px;}
+
+  .fab-note{position:fixed;left:50%;transform:translateX(-50%);bottom:-100px;background:var(--navy);
+    color:#fff;padding:11px 18px;border-radius:100px;font-size:13.5px;font-weight:600;box-shadow:0 8px 24px rgba(0,0,0,.25);
+    transition:bottom .25s ease;z-index:60;max-width:90%;text-align:center;}
+  .fab-note.show{bottom:96px;}
+
+  .toolbar{display:flex;gap:8px;margin-bottom:12px;}
+  select.month-sel{flex:1;}
+
+  .loading-screen{position:fixed;inset:0;background:var(--bg);display:flex;align-items:center;justify-content:center;
+    flex-direction:column;gap:10px;z-index:999;}
+  .spinner{width:26px;height:26px;border:3px solid #D9DEE4;border-top-color:var(--teal);border-radius:50%;
+    animation:spin .7s linear infinite;}
+  @keyframes spin{to{transform:rotate(360deg);}}
+
+  .gear{position:absolute;right:14px;top:20px;background:rgba(255,255,255,0.1);border:none;color:#fff;
+    width:32px;height:32px;border-radius:50%;font-size:15px;cursor:pointer;}
+
+  .modal-bg{position:fixed;inset:0;background:rgba(15,20,28,.5);z-index:80;display:flex;align-items:flex-end;
+    justify-content:center;}
+  .modal{background:#fff;width:100%;max-width:560px;border-radius:18px 18px 0 0;padding:18px 16px 24px;
+    max-height:88vh;overflow-y:auto;}
+  .modal h3{margin:0 0 14px;color:var(--navy);}
+  .modal-actions{display:flex;gap:10px;margin-top:16px;}
+  .modal-actions .btn{flex:1;}
+
+  .review-list{max-height:280px;overflow-y:auto;border:1px solid var(--line);border-radius:10px;margin:10px 0;}
+  .review-row{display:flex;justify-content:space-between;gap:8px;padding:9px 11px;border-bottom:1px solid var(--line);font-size:12.5px;}
+  .review-row:last-child{border-bottom:none;}
+  .review-row .rd{color:var(--ink-soft);width:60px;flex-shrink:0;}
+  .review-row .rt{flex:1;}
+  .review-row .rv{font-weight:700;white-space:nowrap;}
+</style>
+</head>
+<body>
+
+<div class="loading-screen" id="loadingScreen">
+  <div class="spinner"></div>
+  <div style="font-size:13px;color:var(--ink-soft);">Carregando seus dados…</div>
+</div>
+
+<div id="app" style="display:none;">
+
+  <header class="top">
+    <button class="gear" id="btnGear" title="Configurações">⚙︎</button>
+    <div class="brand">Meu Financeiro</div>
+    <div class="saldo-label">Saldo atual</div>
+    <div class="saldo-valor num" id="hdrSaldo">R$ 0,00</div>
+    <div class="saldo-data" id="hdrSaldoData">Importe um extrato para começar</div>
+    <div class="chip-row" id="hdrChips"></div>
+  </header>
+
+  <nav class="tabs">
+    <button class="tab-btn active" data-tab="extrato">Extrato</button>
+    <button class="tab-btn" data-tab="contas">Contas fixas</button>
+    <button class="tab-btn" data-tab="previsao">Previsão</button>
+    <button class="tab-btn" data-tab="resumo">Resumo mensal</button>
+  </nav>
+
+  <main>
+
+    <!-- ===================== EXTRATO ===================== -->
+    <section class="view active" id="view-extrato">
+
+      <div class="card">
+        <h3>Importar extrato</h3>
+        <div class="sub">Envie o PDF do extrato do banco. O saldo de cada dia é calculado automaticamente.</div>
+        <label class="drop" id="dropZone">
+          <div class="ic">📄</div>
+          <div class="t1">Toque para escolher o PDF</div>
+          <div class="t2">Aceita extratos em PDF de qualquer banco</div>
+          <input type="file" id="fileInput" accept="application/pdf">
+        </label>
+        <div id="importStatus" style="margin-top:10px;font-size:12.5px;color:var(--ink-soft);"></div>
+      </div>
+
+      <div class="card" id="fechamentoCard" style="display:none;">
+        <h3>Conferência do extrato</h3>
+        <div class="sub" id="fechamentoSub"></div>
+        <div id="fechamentoBadge"></div>
+      </div>
+
+      <div class="card">
+        <div class="row" style="margin-bottom:10px;">
+          <h3 style="margin:0;">Saldo por dia</h3>
+          <button class="btn btn-teal btn-sm" id="btnNovoLancamento">+ Lançamento</button>
+        </div>
+        <div id="listaExtrato"></div>
+      </div>
+
+    </section>
+
+    <!-- ===================== CONTAS FIXAS ===================== -->
+    <section class="view" id="view-contas">
+
+      <div class="card" id="sugestoesContasCard" style="display:none;">
+        <h3>Sugestões encontradas no seu extrato</h3>
+        <div class="sub">Essas contas se repetem todo mês. Adicione as que quiser acompanhar.</div>
+        <div id="listaSugestoesContas"></div>
+      </div>
+
+      <div class="card">
+        <div class="row">
+          <h3 style="margin:0;">Contas fixas</h3>
+          <button class="btn btn-teal btn-sm" id="btnNovaConta">+ Nova conta</button>
+        </div>
+        <div class="sub">Cadastre suas contas que se repetem todo mês, para lembrar e ver o impacto no saldo.</div>
+        <div id="listaContas"></div>
+      </div>
+
+    </section>
+
+    <!-- ===================== PREVISÃO ===================== -->
+    <section class="view" id="view-previsao">
+
+      <div class="card">
+        <h3>Saldo atual</h3>
+        <div class="v num" id="prevSaldoAtual" style="font-size:26px;font-weight:800;color:var(--navy);">R$ 0,00</div>
+        <div class="sub" id="prevSaldoAtualData" style="margin-top:2px;"></div>
+      </div>
+
+      <div class="card" id="prevAlertaCard" style="display:none;">
+      </div>
+
+      <div class="card">
+        <h3>Saldo por dia (últimos dias)</h3>
+        <div class="sub">Histórico recente, do extrato importado.</div>
+        <div id="prevHistorico"></div>
+      </div>
+
+      <div class="card" id="projecaoCard" style="display:none;">
+        <h3>Contas a pagar e saldo futuro</h3>
+        <div class="sub">Considerando o saldo atual e as próximas contas fixas em aberto.</div>
+        <div id="projecaoTimeline"></div>
+        <div class="balanco-box" id="projecaoFinal" style="display:none;"></div>
+      </div>
+
+    </section>
+
+    <!-- ===================== RESUMO MENSAL ===================== -->
+    <section class="view" id="view-resumo">
+
+      <div class="card">
+        <div class="toolbar">
+          <select id="mesSelect" class="month-sel"></select>
+          <button class="btn btn-teal btn-sm" id="btnGerarRelatorio">📤 Enviar resumo</button>
+        </div>
+
+        <div class="kpi-grid">
+          <div class="kpi credito">
+            <div class="lbl2">Receitas</div>
+            <div class="v num" id="resReceitas">R$ 0,00</div>
+          </div>
+          <div class="kpi debito">
+            <div class="lbl2">Despesas</div>
+            <div class="v num" id="resDespesas">R$ 0,00</div>
+          </div>
+        </div>
+
+        <div class="bar-wrap" id="resBar"></div>
+
+        <div class="balanco-box" id="resBalancoBox">
+          <div class="l">Balanço do mês</div>
+          <div class="v num" id="resBalanco">R$ 0,00</div>
+        </div>
+
+        <div class="row" style="margin-top:16px;padding-top:14px;border-top:1px solid var(--line);">
+          <span class="lbl">Saldo inicial</span>
+          <span class="num" style="font-weight:700;" id="resSaldoIni">—</span>
+        </div>
+        <div class="row" style="margin-top:8px;">
+          <span class="lbl">Saldo final</span>
+          <span class="num" style="font-weight:700;" id="resSaldoFim">—</span>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>Receitas por categoria</h3>
+        <div id="resCatReceitas"></div>
+      </div>
+
+      <div class="card">
+        <h3>Despesas por categoria</h3>
+        <div id="resCatDespesas"></div>
+      </div>
+
+      <div class="card">
+        <h3>Lançamentos do mês</h3>
+        <div id="resTxList"></div>
+      </div>
+
+    </section>
+
+  </main>
+</div>
+
+<div class="fab-note" id="fabNote"></div>
+
+<!-- Modal: revisar importação -->
+<div class="modal-bg" id="modalRevisao" style="display:none;">
+  <div class="modal">
+    <h3>Conferir importação</h3>
+    <div class="sub" style="font-size:12.5px;color:var(--ink-soft);margin-top:-10px;margin-bottom:10px;" id="revisaoSub"></div>
+    <div class="review-list" id="revisaoLista"></div>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" id="btnCancelarImport">Cancelar</button>
+      <button class="btn btn-primary" id="btnConfirmarImport">Confirmar importação</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal: nova/editar conta fixa -->
+<div class="modal-bg" id="modalConta" style="display:none;">
+  <div class="modal">
+    <h3 id="modalContaTitulo">Nova conta fixa</h3>
+    <label class="field">
+      <span>Nome da conta</span>
+      <input type="text" id="fNome" placeholder="Ex: Aluguel, Internet, Cartão…">
+    </label>
+    <label class="field">
+      <span>Valor estimado (R$)</span>
+      <input type="number" id="fValor" step="0.01" placeholder="0,00" inputmode="decimal">
+    </label>
+    <label class="field">
+      <span>Dia do vencimento</span>
+      <input type="number" id="fDia" min="1" max="31" placeholder="Ex: 10">
+    </label>
+    <label class="field">
+      <span>Palavra-chave no extrato (opcional)</span>
+      <input type="text" id="fPalavra" placeholder="Ex: CLARO, SICREDI, YELUM…">
+    </label>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" id="btnCancelarConta">Cancelar</button>
+      <button class="btn btn-primary" id="btnSalvarConta">Salvar</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal: novo/editar lançamento -->
+<div class="modal-bg" id="modalTx" style="display:none;">
+  <div class="modal">
+    <h3 id="modalTxTitulo">Novo lançamento</h3>
+    <div class="seg2">
+      <button type="button" id="btnTipoCredito" class="on-credito">Receita</button>
+      <button type="button" id="btnTipoDebito">Despesa</button>
+    </div>
+    <label class="field">
+      <span>Descrição</span>
+      <input type="text" id="tDescricao" placeholder="Ex: Venda, Mercado, Combustível…">
+    </label>
+    <label class="field">
+      <span>Valor (R$)</span>
+      <input type="number" id="tValor" step="0.01" placeholder="0,00" inputmode="decimal">
+    </label>
+    <label class="field">
+      <span>Data</span>
+      <input type="date" id="tData">
+    </label>
+    <label class="field">
+      <span>Categoria</span>
+      <select id="tCategoria"></select>
+    </label>
+    <div class="modal-actions">
+      <button class="btn btn-danger-ghost" id="btnExcluirTx" style="display:none;">Excluir</button>
+      <button class="btn btn-ghost" id="btnCancelarTx">Cancelar</button>
+      <button class="btn btn-primary" id="btnSalvarTx">Salvar</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal: nova categoria -->
+<div class="modal-bg" id="modalCategoria" style="display:none;">
+  <div class="modal">
+    <h3>Nova categoria</h3>
+    <label class="field">
+      <span>Nome da categoria</span>
+      <input type="text" id="catNomeInput" placeholder="Ex: Pets, Viagem, Manutenção do carro…">
+    </label>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" id="btnCancelarCategoria">Cancelar</button>
+      <button class="btn btn-primary" id="btnSalvarCategoria">Salvar</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal: relatório para compartilhar -->
+<div class="modal-bg" id="modalRelatorio" style="display:none;">
+  <div class="modal">
+    <h3>Resumo para compartilhar</h3>
+    <div class="sub" style="font-size:12.5px;color:var(--ink-soft);margin-top:-10px;margin-bottom:10px;">
+      Copie e cole no WhatsApp, e-mail, ou baixe em PDF.
+    </div>
+    <textarea id="relatorioTexto" readonly rows="14" style="font-size:12.5px;line-height:1.5;"></textarea>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" id="btnCopiarRelatorio">Copiar texto</button>
+      <button class="btn btn-teal" id="btnCompartilharRelatorio">Compartilhar</button>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" id="btnFecharRelatorio" style="width:100%;">Fechar</button>
+      <button class="btn btn-primary" id="btnPdfRelatorio" style="width:100%;">Baixar em PDF</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal: configurações -->
+<div class="modal-bg" id="modalConfig" style="display:none;">
+  <div class="modal">
+    <h3>Configurações</h3>
+    <div class="sub" style="font-size:12.5px;color:var(--ink-soft);margin-top:-10px;">
+      Seus dados ficam salvos só para você, mesmo se fechar o app.
+    </div>
+
+    <div style="margin:14px 0;">
+      <div class="lbl" style="font-weight:700;margin-bottom:8px;">Categorias personalizadas — Receitas</div>
+      <div id="listaCatCustomCredito" style="margin-bottom:14px;"></div>
+      <div class="lbl" style="font-weight:700;margin-bottom:8px;">Categorias personalizadas — Despesas</div>
+      <div id="listaCatCustomDebito"></div>
+    </div>
+
+    <div class="modal-actions" style="flex-direction:column;">
+      <button class="btn btn-ghost" id="btnExportar" style="width:100%;">Exportar backup (JSON)</button>
+      <button class="btn btn-danger-ghost" id="btnLimparTudo" style="width:100%;">Apagar todos os dados</button>
+      <button class="btn btn-primary" id="btnFecharConfig" style="width:100%;">Fechar</button>
+    </div>
+  </div>
+</div>
+
+<script>
+pdfjsLib.GlobalWorkerOptions.workerSrc = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+
+/* ============================================================
+   CATEGORIAS
+   ============================================================ */
+const CATEGORIAS = {
+  credito: ['Salário / Honorários', 'Transferências recebidas', 'Reembolsos', 'Outras receitas'],
+  debito: ['Alimentação', 'Saúde', 'Farmácia', 'Moradia', 'Transporte', 'Educação', 'Lazer',
+            'Cartão de crédito', 'Empréstimos e parcelas', 'Impostos e tarifas', 'Seguros',
+            'Assinaturas e serviços', 'Outras despesas']
+};
+
+function categorizarAuto(descricao, tipo){
+  const d = (descricao||'').toUpperCase();
+  if (tipo === 'credito'){
+    if (/SALARIO|TED C SAL|HONOR[AÁ]RIO/.test(d)) return 'Salário / Honorários';
+    if (/REEMBOLSO/.test(d)) return 'Reembolsos';
+    if (/PIX RECEBIDO|TRANSFER[ÊE]NCIA/.test(d)) return 'Transferências recebidas';
+    return 'Outras receitas';
+  }
+  if (/FARMA|DROGA/.test(d)) return 'Farmácia';
+  if (/SA[UÚ]DE|CLINICA|CL[IÍ]NICA|MEDIC|ODONTO|HOSPITAL|BEM-ESTAR|BEM ESTAR/.test(d)) return 'Saúde';
+  if (/MERCADO|SUPER|RESTAURANT|LANCHE|PADARIA|ALIMENT|AGROCAMPO/.test(d)) return 'Alimentação';
+  if (/\bAGUA\b|CORSAN|ENERGIA|\bLUZ\b|CEEE|CONDOMINIO|ALUGUEL|CERTAJA/.test(d)) return 'Moradia';
+  if (/COMBUSTIVEL|POSTO|UBER|TRANSPORTADORA|PEDAGIO|99POP|99 /.test(d)) return 'Transporte';
+  if (/ESCOLA|FACULDADE|EDUCACAO|CURSO|UNIVERSIDADE|KENSHUKAI/.test(d)) return 'Educação';
+  if (/CARTAO.*CREDITO|GASTOS CARTAO/.test(d)) return 'Cartão de crédito';
+  if (/PARCELA|FINANCIAMENTO|EMPRESTIMO/.test(d)) return 'Empréstimos e parcelas';
+  if (/\bIOF\b|ENCARGO|TARIFA|\bTAXA\b|\bDAS\b|DARF/.test(d)) return 'Impostos e tarifas';
+  if (/SEGURO|SEGURADORA|YELUM|PREVIDENCIA/.test(d)) return 'Seguros';
+  if (/CLARO|\bVIVO\b|\bTIM\b|\bOI\b|NETFLIX|SPOTIFY|TELEFONE|INTERNET|ASSINATURA/.test(d)) return 'Assinaturas e serviços';
+  return 'Outras despesas';
+}
+
+/* ============================================================
+   PERSISTÊNCIA (window.storage)
+   ============================================================ */
+async function storageGet(key, fallback){
+  try{
+    const res = await window.storage.get(key, false);
+    if(!res || res.value === undefined || res.value === null) return fallback;
+    return JSON.parse(res.value);
+  }catch(e){ return fallback; }
+}
+let _avisoStorageMostrado = false;
+async function storageSet(key, value, tentativa){
+  tentativa = tentativa || 1;
+  try{
+    await window.storage.set(key, JSON.stringify(value), false);
+  }catch(e){
+    if (tentativa < 3){
+      await new Promise(r=>setTimeout(r, 300*tentativa));
+      return storageSet(key, value, tentativa+1);
+    }
+    console.warn('Não foi possível salvar agora:', key, e);
+    if (!_avisoStorageMostrado){
+      _avisoStorageMostrado = true;
+      showNote('Não consegui salvar agora. Continue usando — vou tentar salvar de novo em seguida.', 4000);
+    }
+  }
+}
+
+let STATE = {
+  transacoes: [],   // {id, data, dataISO, descricao, docto, valor, tipo, categoria, saldoBanco, origem, ordem}
+  contasFixas: [],  // {id, nome, valor, dia, palavraChave, ativa}
+  pagamentos: {},   // { "contaId_YYYY-MM": {pago:true, transacaoId, valorPago, dataPagamento} }
+  categoriasCustom: { credito: [], debito: [] },
+  seq: 0
+};
+
+async function carregarTudo(){
+  STATE.transacoes = await storageGet('transacoes', []);
+  STATE.contasFixas = await storageGet('contas_fixas', []);
+  STATE.pagamentos = await storageGet('pagamentos', {});
+  STATE.categoriasCustom = await storageGet('categorias_custom', { credito: [], debito: [] });
+  STATE.seq = await storageGet('seq', 0);
+  let mudou = false;
+  STATE.transacoes.forEach(t=>{
+    if (!t.categoria){ t.categoria = categorizarAuto(t.descricao, t.tipo); mudou = true; }
+  });
+  const removidos = removerDuplicatasImportadas();
+  if (removidos > 0) mudou = true;
+  if (mudou) await salvarTransacoes();
+  return removidos;
+}
+async function salvarTransacoes(){ await storageSet('transacoes', STATE.transacoes); }
+async function salvarContas(){ await storageSet('contas_fixas', STATE.contasFixas); }
+async function salvarPagamentos(){ await storageSet('pagamentos', STATE.pagamentos); }
+async function salvarSeq(){ await storageSet('seq', STATE.seq); }
+async function salvarCategoriasCustom(){ await storageSet('categorias_custom', STATE.categoriasCustom); }
+function categoriasDisponiveis(tipo){
+  return CATEGORIAS[tipo].concat(STATE.categoriasCustom[tipo] || []);
+}
+
+/* ============================================================
+   HELPERS
+   ============================================================ */
+function fmtBRL(v){
+  const n = Number(v)||0;
+  return n.toLocaleString('pt-BR', {style:'currency', currency:'BRL'});
+}
+function parseValorBR(str){ return parseFloat(str.replace(/\./g,'').replace(',','.')); }
+function toISO(dataBR){
+  if(!dataBR) return null;
+  const [d,m,y] = dataBR.split('/');
+  return `${y}-${m}-${d}`;
+}
+function fromISO(iso){
+  if(!iso) return '';
+  const [y,m,d] = iso.split('-');
+  return `${d}/${m}/${y}`;
+}
+function mesAnoLabel(mesAno){
+  const [y,m] = mesAno.split('-');
+  const nomes = ['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
+  return `${nomes[parseInt(m,10)-1]} de ${y}`;
+}
+function pad2(n){ return String(n).padStart(2,'0'); }
+function uid(prefix){ return prefix + '_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2,8); }
+function showNote(msg, ms){
+  const el = document.getElementById('fabNote');
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(showNote._t);
+  showNote._t = setTimeout(()=> el.classList.remove('show'), ms||2600);
+}
+function escapeHtml(s){
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+/* ============================================================
+   PARSER DE EXTRATO PDF — usa a posição (x) de cada valor na
+   página para saber se ele está na coluna Crédito, Débito ou Saldo.
+   Isso segue exatamente a mesma coluna impressa no PDF do banco.
+   ============================================================ */
+async function extrairItensPDF(file){
+  const buf = await file.arrayBuffer();
+  const pdf = await pdfjsLib.getDocument({data: buf}).promise;
+  const items = [];
+  for (let p=1; p<=pdf.numPages; p++){
+    const page = await pdf.getPage(p);
+    const content = await page.getTextContent();
+    content.items.forEach(it=>{
+      const s = (it.str||'').trim();
+      if (!s) return;
+      items.push({ str: s, x: it.transform[4], y: it.transform[5] });
+    });
+  }
+  return items;
+}
+
+function parseExtratoItens(items){
+  const isDocto = t => /^\d{6,7}$/.test(t);
+  const isMoney = t => /^\d{1,3}(\.\d{3})*,\d{2}$/.test(t);
+  const isDate  = t => /^\d{2}\/\d{2}\/\d{4}$/.test(t);
+  const isNoise = t =>
+    /^Bradesco Celular$/i.test(t) || /^Data:/.test(t) || /^Nome:/i.test(t) ||
+    /^Extrato de:/i.test(t) || /^Folha:/i.test(t) || /^Total$/i.test(t) ||
+    /^COD\.?\s*LANC\.?\s*0$/i.test(t) || /^Data$/i.test(t) ||
+    /^Hist[oó]rico$/i.test(t) || /^Docto\.?$/i.test(t) ||
+    /^Cr[eé]dito\s*\(R\$\)$/i.test(t) || /^D[eé]bito\s*\(R\$\)$/i.test(t) || /^Saldo\s*\(R\$\)$/i.test(t) ||
+    /Últimos Lancamentos/i.test(t) || /^Movimenta[cç][aã]o/i.test(t);
+
+  let creditoX=null, debitoX=null, saldoX=null;
+  for (const it of items){
+    if (creditoX===null && /^Cr[eé]dito/i.test(it.str)) creditoX = it.x;
+    if (debitoX===null && /^D[eé]bito/i.test(it.str)) debitoX = it.x;
+    if (saldoX===null && /^Saldo/i.test(it.str)) saldoX = it.x;
+    if (creditoX!==null && debitoX!==null && saldoX!==null) break;
+  }
+  const usaPosicao = creditoX!==null && debitoX!==null && saldoX!==null;
+  const th1 = usaPosicao ? (creditoX+debitoX)/2 : null;
+  const th2 = usaPosicao ? (debitoX+saldoX)/2 : null;
+
+  let saldoInicial = null;
+  let lastDate = null;
+  let pendingDesc = [];
+  const records = [];
+  let cur = null;
+
+  for (const it of items){
+    const s = it.str;
+    if (isNoise(s)) continue;
+
+    if (isDate(s)) { lastDate = s; pendingDesc.push(s); continue; }
+
+    if (isDocto(s)) {
+      cur = { descTokens: pendingDesc, docto: s, credito: null, debito: null, saldo: null };
+      pendingDesc = [];
+      continue;
+    }
+
+    if (isMoney(s)){
+      const val = parseValorBR(s);
+      let col;
+      if (usaPosicao){
+        col = it.x < th1 ? 'credito' : (it.x < th2 ? 'debito' : 'saldo');
+      } else {
+        col = null;
+      }
+      if (cur){
+        if (col === 'credito') cur.credito = val;
+        else if (col === 'debito') cur.debito = val;
+        else if (col === 'saldo') { cur.saldo = val; records.push(cur); cur = null; }
+        else {
+          if (cur._pendenteValor === undefined) cur._pendenteValor = val;
+          else { cur.saldo = val; records.push(cur); cur = null; }
+        }
+      } else if (col === 'saldo' && saldoInicial === null && records.length === 0){
+        saldoInicial = val;
+      }
+      continue;
+    }
+
+    pendingDesc.push(s);
+  }
+
+  let dateForRec = null;
+  const transacoes = [];
+  records.forEach(rec=>{
+    let dt = null;
+    const cleaned = [];
+    rec.descTokens.forEach(tok=>{
+      if (isDate(tok)) dt = tok; else cleaned.push(tok);
+    });
+    if (dt) dateForRec = dt;
+    const data = dateForRec;
+    if (!data) return;
+    const descricao = cleaned.join(' ').replace(/\s+/g,' ').trim() || '(sem descrição)';
+    let tipo, valor;
+    if (rec.credito != null){ tipo='credito'; valor=rec.credito; }
+    else if (rec.debito != null){ tipo='debito'; valor=rec.debito; }
+    else if (rec._pendenteValor != null){ tipo = null; valor = rec._pendenteValor; }
+    else { tipo='debito'; valor=0; }
+    transacoes.push({ data, dataISO: toISO(data), descricao, docto: rec.docto, valor, tipo, saldoBanco: rec.saldo });
+  });
+
+  if (!usaPosicao){
+    let prev = saldoInicial;
+    transacoes.forEach(t=>{
+      if (t.tipo === null){
+        if (prev !== null){
+          const delta = +(t.saldoBanco - prev).toFixed(2);
+          t.tipo = delta >= 0 ? 'credito' : 'debito';
+        } else { t.tipo = 'credito'; }
+      }
+      prev = t.saldoBanco;
+    });
+  }
+
+  transacoes.forEach(t=>{ t.categoria = categorizarAuto(t.descricao, t.tipo); });
+
+  return { transacoes, saldoInicial, usaPosicao };
+}
+
+/* ============================================================
+   IMPORTAÇÃO
+   ============================================================ */
+let stagingImport = null;
+
+async function handlePDF(file){
+  const statusEl = document.getElementById('importStatus');
+  statusEl.textContent = 'Lendo o PDF…';
+  try{
+    const items = await extrairItensPDF(file);
+    const { transacoes } = parseExtratoItens(items);
+    if (!transacoes.length){
+      statusEl.textContent = 'Não consegui encontrar lançamentos nesse PDF. Tente outro arquivo.';
+      return;
+    }
+    stagingImport = { transacoes, origem: file.name };
+    abrirRevisaoImportacao();
+    statusEl.textContent = '';
+  }catch(e){
+    console.error(e);
+    statusEl.textContent = 'Não consegui ler esse PDF. Verifique se o arquivo não está corrompido.';
+  }
+}
+
+function chaveTx(t){
+  return [t.dataISO, t.docto, t.valor.toFixed(2)].join('|');
+}
+
+function removerDuplicatasImportadas(){
+  const vistos = new Set();
+  const mantidas = [];
+  for (let i = STATE.transacoes.length - 1; i >= 0; i--){
+    const t = STATE.transacoes[i];
+    if (t.origem === 'manual'){ mantidas.push(t); continue; }
+    const k = chaveTx(t);
+    if (vistos.has(k)) continue;
+    vistos.add(k);
+    mantidas.push(t);
+  }
+  mantidas.reverse();
+  const removidos = STATE.transacoes.length - mantidas.length;
+  STATE.transacoes = mantidas;
+  return removidos;
+}
+
+function abrirRevisaoImportacao(){
+  const { transacoes, origem } = stagingImport;
+  const existentes = new Set(STATE.transacoes.filter(t=>t.origem!=='manual').map(chaveTx));
+  const novas = transacoes.filter(t => !existentes.has(chaveTx(t)));
+  const duplicadas = transacoes.length - novas.length;
+  stagingImport.novas = novas;
+
+  document.getElementById('revisaoSub').textContent =
+    `${origem} — ${transacoes.length} lançamento(s) encontrados` +
+    (duplicadas ? `, ${duplicadas} já importado(s) antes (serão ignorados).` : '.');
+
+  const lista = document.getElementById('revisaoLista');
+  if (!novas.length){
+    lista.innerHTML = '<div class="empty" style="padding:20px;"><div class="t1">Nada novo</div><div class="t2">Todos os lançamentos já foram importados antes.</div></div>';
+  } else {
+    lista.innerHTML = novas.map(t => `
+      <div class="review-row">
+        <div class="rd">${t.data}</div>
+        <div class="rt">${escapeHtml(t.descricao)}</div>
+        <div class="rv" style="color:${t.tipo==='credito' ? '#0B8C82' : '#D64545'}">
+          ${t.tipo==='credito' ? '+' : '−'} ${fmtBRL(t.valor)}
+        </div>
+      </div>
+    `).join('');
+  }
+  document.getElementById('btnConfirmarImport').disabled = novas.length === 0;
+  document.getElementById('modalRevisao').style.display = 'flex';
+}
+
+async function confirmarImportacao(){
+  if (!stagingImport || !stagingImport.novas.length) return;
+  const novas = stagingImport.novas.map(t => {
+    STATE.seq += 1;
+    return { id: uid('tx'), ordem: STATE.seq, origem: 'import', arquivo: stagingImport.origem, ...t };
+  });
+  STATE.transacoes = STATE.transacoes.concat(novas);
+  await salvarTransacoes();
+  await salvarSeq();
+  document.getElementById('modalRevisao').style.display = 'none';
+  showNote(`${novas.length} lançamento(s) importado(s) com sucesso.`);
+  stagingImport = null;
+  renderTudo();
+}
+
+/* ============================================================
+   CÁLCULOS
+   ============================================================ */
+function transacoesOrdenadas(){
+  return [...STATE.transacoes].sort((a,b)=>{
+    if (a.dataISO !== b.dataISO) return a.dataISO < b.dataISO ? -1 : 1;
+    return (a.ordem||0) - (b.ordem||0);
+  });
+}
+function serieComSaldoAcumulado(){
+  const ord = transacoesOrdenadas();
+  let running = null;
+  return ord.map(t=>{
+    if (t.saldoBanco != null){
+      running = t.saldoBanco;
+    } else {
+      running = running === null
+        ? (t.tipo==='credito' ? t.valor : -t.valor)
+        : (t.tipo==='credito' ? running + t.valor : running - t.valor);
+    }
+    return Object.assign({}, t, { saldoAcumulado: running });
+  });
+}
+function ultimaTransacao(){
+  const s = serieComSaldoAcumulado();
+  return s.length ? s[s.length-1] : null;
+}
+function agruparPorDia(){
+  const serie = serieComSaldoAcumulado();
+  const map = new Map();
+  serie.forEach(t=>{
+    if (!map.has(t.dataISO)) map.set(t.dataISO, []);
+    map.get(t.dataISO).push(t);
+  });
+  return map;
+}
+function mesesDisponiveis(){
+  const set = new Set(STATE.transacoes.map(t => t.dataISO.slice(0,7)));
+  return [...set].sort();
+}
+function resumoDoMes(mesAno){
+  const serie = serieComSaldoAcumulado();
+  const doMes = serie.filter(t => t.dataISO.startsWith(mesAno));
+  const totalCredito = doMes.filter(t=>t.tipo==='credito').reduce((a,b)=>a+b.valor,0);
+  const totalDebito = doMes.filter(t=>t.tipo==='debito').reduce((a,b)=>a+b.valor,0);
+  let saldoInicial = null, saldoFinal = null;
+  if (doMes.length){
+    const first = doMes[0];
+    saldoInicial = +(first.saldoAcumulado - (first.tipo==='credito' ? first.valor : -first.valor)).toFixed(2);
+    saldoFinal = doMes[doMes.length-1].saldoAcumulado;
+  }
+  return { transacoes: doMes, totalCredito, totalDebito, saldoInicial, saldoFinal,
+           balanco: +(totalCredito-totalDebito).toFixed(2) };
+}
+function categoriaBreakdown(txs, tipo){
+  const map = {};
+  txs.filter(t=>t.tipo===tipo).forEach(t=>{
+    const cat = t.categoria || (tipo==='credito' ? 'Outras receitas' : 'Outras despesas');
+    map[cat] = (map[cat]||0) + t.valor;
+  });
+  return Object.entries(map).sort((a,b)=>b[1]-a[1]);
+}
+
+/* ---- Contas fixas / projeção ---- */
+function chavePagamento(contaId, mesAno){ return contaId + '_' + mesAno; }
+
+function statusConta(conta, mesAno, hojeISO){
+  const pag = STATE.pagamentos[chavePagamento(conta.id, mesAno)];
+  const vencISO = `${mesAno}-${pad2(conta.dia)}`;
+  if (pag && pag.pago) return { status:'paga', vencISO, pagamento: pag };
+  if (vencISO < hojeISO) return { status:'vencida', vencISO };
+  return { status:'pendente', vencISO };
+}
+
+function tentarEncontrarPagamento(conta, mesAno){
+  if (!conta.palavraChave) return null;
+  const palavra = conta.palavraChave.toLowerCase();
+  const vencISO = `${mesAno}-${pad2(conta.dia)}`;
+  const dVenc = new Date(vencISO+'T12:00:00');
+  const janelaIni = new Date(dVenc); janelaIni.setDate(janelaIni.getDate()-4);
+  const janelaFim = new Date(dVenc); janelaFim.setDate(janelaFim.getDate()+6);
+  const candidatos = STATE.transacoes.filter(t=>{
+    if (t.tipo !== 'debito') return false;
+    if (!t.descricao.toLowerCase().includes(palavra)) return false;
+    const dt = new Date(t.dataISO+'T12:00:00');
+    return dt >= janelaIni && dt <= janelaFim;
+  });
+  if (!candidatos.length) return null;
+  candidatos.sort((a,b)=> Math.abs(a.valor-conta.valor) - Math.abs(b.valor-conta.valor));
+  return candidatos[0];
+}
+
+function calcularProjecao(diasFrente){
+  const u = ultimaTransacao();
+  if (!u) return null;
+  const dataBase = new Date(u.dataISO+'T12:00:00');
+  const horizonte = new Date(dataBase); horizonte.setDate(horizonte.getDate()+diasFrente);
+  const hojeISO = new Date().toISOString().slice(0,10);
+
+  const eventos = [];
+  const mesesSpan = (horizonte.getFullYear()-dataBase.getFullYear())*12 + (horizonte.getMonth()-dataBase.getMonth());
+  STATE.contasFixas.filter(c=>c.ativa).forEach(conta=>{
+    for (let offset=0; offset<=mesesSpan; offset++){
+      const dt = new Date(dataBase.getFullYear(), dataBase.getMonth()+offset, conta.dia, 12);
+      if (dt < dataBase || dt > horizonte) continue;
+      const mesAno = `${dt.getFullYear()}-${pad2(dt.getMonth()+1)}`;
+      const st = statusConta(conta, mesAno, hojeISO);
+      if (st.status === 'paga') continue;
+      eventos.push({ nome: conta.nome, valor: conta.valor, dataISO: dt.toISOString().slice(0,10) });
+    }
+  });
+  eventos.sort((a,b)=> a.dataISO < b.dataISO ? -1 : 1);
+
+  let saldo = u.saldoAcumulado;
+  eventos.forEach(e=>{ saldo -= e.valor; e.saldoApos = saldo; });
+
+  return { saldoAtual: u.saldoAcumulado, dataBaseISO: u.dataISO, eventos, saldoFinal: saldo };
+}
+
+/* ---- Sugestão automática de contas fixas ---- */
+function normalizarChaveConta(descricao){
+  let d = (descricao||'').toUpperCase();
+  d = d.replace(/\d{2}\/\d{2}(\/\d{4})?/g, ' ');
+  d = d.replace(/\bPARC\.?\s*\d+\/\d+\b/g, ' ');
+  d = d.replace(/\bCONTR\.?\s*\d+\b/g, ' ');
+  d = d.replace(/\b\d{5,}\b/g, ' ');
+  d = d.replace(/^(PIX ENVIADO|PIX RECEBIDO|PIX QR CODE ESTATICO|PIX QR CODE DINAMICO)\s*/,'');
+  d = d.replace(/^(DES:|REM:)\s*/,'');
+  d = d.replace(/[.,\-]/g,' ');
+  d = d.replace(/\s+/g,' ').trim();
+  return d;
+}
+function moda(arr){
+  const cnt = {};
+  arr.forEach(v=>cnt[v]=(cnt[v]||0)+1);
+  let best=arr[0], bestC=0;
+  Object.entries(cnt).forEach(([v,c])=>{ if(c>bestC){bestC=c;best=+v;} });
+  return best;
+}
+function tituloBonito(s){
+  return s.split(' ').filter(Boolean).map(w => w.length<=3 ? w : (w.charAt(0)+w.slice(1).toLowerCase())).join(' ');
+}
+const STOPWORDS_CONTA = ['PAGTO','ELETRON','COBRANCA','CONTA','TELEFONE','GASTOS','CARTAO','CREDITO',
+  'DEBITO','AUTOMATICO','PARCELA','OPER','PESSOAL','PIX','ENVIADO','RECEBIDO','QR','CODE','DINAMICO',
+  'ESTATICO','BRADESCO','BANCO','MOVEL','INTERNET','TPA','FUNDO','INSTITUICAO','INSTITUI','CAPITAL',
+  'BRASIL','LTDA','SEGURO','SEGUROS'];
+function escolherPalavraChave(chave){
+  const palavras = chave.split(' ').filter(w => w.length>=4 && !STOPWORDS_CONTA.includes(w));
+  if (palavras.length) return palavras[0];
+  const qualquer = chave.split(' ').filter(w=>w.length>=4);
+  return qualquer[0] || chave.split(' ')[0] || '';
+}
+function detectarSugestoesContas(){
+  const grupos = {};
+  STATE.transacoes.filter(t=>
+    t.origem!=='manual' && t.tipo==='debito' &&
+    !/^PIX ENVIADO/i.test(t.descricao) && !/^PIX RECEBIDO/i.test(t.descricao)
+  ).forEach(t=>{
+    const chave = normalizarChaveConta(t.descricao);
+    if (!chave || chave.length < 3) return;
+    if (!grupos[chave]) grupos[chave] = [];
+    grupos[chave].push(t);
+  });
+  const sugestoes = [];
+  Object.entries(grupos).forEach(([chave, txs])=>{
+    const meses = new Set(txs.map(t=>t.dataISO.slice(0,7)));
+    if (meses.size < 3) return;
+    const jaExisteConta = STATE.contasFixas.some(c => normalizarChaveConta(c.nome) === chave);
+    if (jaExisteConta) return;
+    const valorMedio = txs.reduce((a,b)=>a+b.valor,0) / txs.length;
+    const dias = txs.map(t=>parseInt(t.data.split('/')[0],10));
+    sugestoes.push({
+      chave,
+      nome: tituloBonito(chave),
+      valor: +valorMedio.toFixed(2),
+      dia: moda(dias),
+      palavraChave: escolherPalavraChave(chave),
+      ocorrencias: txs.length
+    });
+  });
+  sugestoes.sort((a,b)=> b.ocorrencias - a.ocorrencias);
+  return sugestoes.slice(0, 8);
+}
+function renderSugestoesContas(){
+  const card = document.getElementById('sugestoesContasCard');
+  const lista = document.getElementById('listaSugestoesContas');
+  const sugestoes = detectarSugestoesContas();
+  if (!sugestoes.length){ card.style.display = 'none'; return; }
+  card.style.display = 'block';
+  lista.innerHTML = sugestoes.map((s,idx) => `
+    <div class="conta-item">
+      <div class="top-row">
+        <div>
+          <div class="nome">${escapeHtml(s.nome)}</div>
+          <div class="meta">Apareceu em ${s.ocorrencias} meses · dia ${s.dia} · valor médio</div>
+        </div>
+        <div class="valor num">${fmtBRL(s.valor)}</div>
+      </div>
+      <div class="actions">
+        <button class="btn btn-teal btn-sm" data-add-sugestao="${idx}">+ Adicionar como conta fixa</button>
+      </div>
+    </div>
+  `).join('');
+  lista.dataset.sugestoes = JSON.stringify(sugestoes);
+}
+document.getElementById('listaSugestoesContas').addEventListener('click', async (e)=>{
+  const btn = e.target.closest('[data-add-sugestao]');
+  if (!btn) return;
+  const sugestoes = JSON.parse(document.getElementById('listaSugestoesContas').dataset.sugestoes || '[]');
+  const s = sugestoes[+btn.dataset.addSugestao];
+  if (!s) return;
+  STATE.contasFixas.push({ id: uid('conta'), nome: s.nome, valor: s.valor, dia: s.dia, palavraChave: s.palavraChave, ativa: true });
+  await salvarContas();
+  renderTudo();
+  showNote('Conta fixa adicionada.');
+});
+
+/* ============================================================
+   RENDER
+   ============================================================ */
+function renderTudo(){
+  renderHeader();
+  renderExtrato();
+  renderContas();
+  renderPrevisao();
+  renderResumo();
+}
+
+function renderHeader(){
+  const u = ultimaTransacao();
+  const hdrSaldo = document.getElementById('hdrSaldo');
+  const hdrData = document.getElementById('hdrSaldoData');
+  const chips = document.getElementById('hdrChips');
+  if (!u){
+    hdrSaldo.textContent = 'R$ 0,00';
+    hdrSaldo.style.color = '#fff';
+    hdrData.textContent = 'Importe um extrato para começar';
+    chips.innerHTML = '';
+    return;
+  }
+  hdrSaldo.textContent = fmtBRL(u.saldoAcumulado);
+  hdrSaldo.style.color = u.saldoAcumulado < 0 ? '#FF9B9B' : '#fff';
+  hdrData.textContent = `Referente a ${u.data}`;
+
+  const hojeISO = new Date().toISOString().slice(0,10);
+  const mesAtual = hojeISO.slice(0,7);
+  let pendentes = 0, vencidas = 0;
+  STATE.contasFixas.filter(c=>c.ativa).forEach(c=>{
+    const st = statusConta(c, mesAtual, hojeISO);
+    if (st.status==='pendente') pendentes++;
+    if (st.status==='vencida') vencidas++;
+  });
+  let html = `<div class="chip">${STATE.transacoes.length} lançamento(s)</div>`;
+  if (pendentes) html += `<div class="chip"><b>${pendentes}</b> conta(s) a vencer</div>`;
+  if (vencidas) html += `<div class="chip" style="background:rgba(214,69,69,.25);"><b>${vencidas}</b> conta(s) vencida(s)</div>`;
+  chips.innerHTML = html;
+}
+
+function renderExtrato(){
+  const lista = document.getElementById('listaExtrato');
+  const dias = agruparPorDia();
+  const diasArr = [...dias.keys()].sort().reverse();
+
+  if (!diasArr.length){
+    lista.innerHTML = `<div class="empty">
+      <div class="ic">🗂️</div>
+      <div class="t1">Nenhum extrato importado ainda</div>
+      <div class="t2">Importe o PDF do seu banco acima para ver o saldo dia a dia.</div>
+    </div>`;
+  } else {
+    lista.innerHTML = diasArr.map(diaISO=>{
+      const txs = dias.get(diaISO);
+      const saldoDia = txs[txs.length-1].saldoAcumulado;
+      const itens = [...txs].reverse().map(t=>`
+        <div class="tx-item" data-open-tx="${t.id}">
+          <div>
+            <div class="desc">${escapeHtml(t.descricao)}</div>
+            <div class="doc">${t.docto ? 'Doc. '+t.docto : 'lançamento manual'}</div>
+            <span class="cat">${escapeHtml(t.categoria||'')}</span>
+          </div>
+          <div class="val ${t.tipo}">${t.tipo==='credito'?'+':'−'} ${fmtBRL(t.valor)}</div>
+        </div>
+      `).join('');
+      return `<div class="tx-day">
+        <div class="tx-day-head">
+          <span class="d">${fromISO(diaISO)}</span>
+          <span class="s">saldo do dia: <b class="num">${fmtBRL(saldoDia)}</b></span>
+        </div>
+        ${itens}
+      </div>`;
+    }).join('');
+  }
+
+  const fCard = document.getElementById('fechamentoCard');
+  const importadas = STATE.transacoes.filter(t=>t.origem!=='manual' && t.saldoBanco!=null);
+  if (!importadas.length){
+    fCard.style.display = 'none';
+  } else {
+    fCard.style.display = 'block';
+    const ordImp = [...importadas].sort((a,b)=> a.dataISO < b.dataISO ? -1 : (a.dataISO>b.dataISO?1:(a.ordem-b.ordem)));
+    const totalCred = ordImp.filter(t=>t.tipo==='credito').reduce((a,b)=>a+b.valor,0);
+    const totalDeb = ordImp.filter(t=>t.tipo==='debito').reduce((a,b)=>a+b.valor,0);
+
+    let mismatches = 0;
+    let prevSaldo = null;
+    ordImp.forEach(t=>{
+      if (prevSaldo !== null){
+        const esperado = t.tipo==='credito' ? prevSaldo + t.valor : prevSaldo - t.valor;
+        if (Math.abs(esperado - t.saldoBanco) > 0.01) mismatches++;
+      }
+      prevSaldo = t.saldoBanco;
+    });
+
+    document.getElementById('fechamentoSub').innerHTML =
+      `Período de ${ordImp[0].data} a ${ordImp[ordImp.length-1].data} · Entradas ${fmtBRL(totalCred)} · Saídas ${fmtBRL(totalDeb)}`;
+
+    document.getElementById('fechamentoBadge').innerHTML = mismatches === 0
+      ? `<span class="badge ok">✓ Saldo confere com o extrato importado</span>`
+      : `<span class="badge warn">⚠ ${mismatches} lançamento(s) com saldo divergente — revise se necessário</span>`;
+  }
+}
+
+function renderContas(){
+  renderSugestoesContas();
+  const lista = document.getElementById('listaContas');
+  const hojeISO = new Date().toISOString().slice(0,10);
+  const mesAtual = hojeISO.slice(0,7);
+
+  if (!STATE.contasFixas.length){
+    lista.innerHTML = `<div class="empty">
+      <div class="ic">📌</div>
+      <div class="t1">Nenhuma conta fixa cadastrada</div>
+      <div class="t2">Cadastre suas contas do mês (aluguel, internet, cartão…) para receber lembretes.</div>
+    </div>`;
+  } else {
+    const ordenadas = [...STATE.contasFixas].sort((a,b)=>a.dia-b.dia);
+    lista.innerHTML = ordenadas.map(c=>{
+      const st = statusConta(c, mesAtual, hojeISO);
+      let badge = '';
+      if (st.status==='paga') badge = `<span class="badge ok">Paga</span>`;
+      else if (st.status==='vencida') badge = `<span class="badge bad">Vencida</span>`;
+      else badge = `<span class="badge warn">Vence dia ${c.dia}</span>`;
+      if (!c.ativa) badge = `<span class="badge muted">Inativa</span>`;
+
+      let matchHtml = '';
+      if (c.ativa && st.status !== 'paga'){
+        const cand = tentarEncontrarPagamento(c, mesAtual);
+        if (cand){
+          matchHtml = `<div class="match-box">
+            <b>Encontramos um possível pagamento no extrato</b>
+            ${cand.data} · ${escapeHtml(cand.descricao)} · ${fmtBRL(cand.valor)}
+            <div style="margin-top:7px;">
+              <button class="btn btn-teal btn-sm" data-confirmar-match="${c.id}" data-tx="${cand.id}">Confirmar pagamento</button>
+            </div>
+          </div>`;
+        }
+      }
+      let pagaInfo = '';
+      if (st.status==='paga' && st.pagamento && st.pagamento.dataPagamento){
+        pagaInfo = `<div class="meta">Pago em ${st.pagamento.dataPagamento} · ${fmtBRL(st.pagamento.valorPago)}</div>`;
+      }
+
+      return `<div class="conta-item">
+        <div class="top-row">
+          <div>
+            <div class="nome">${escapeHtml(c.nome)}</div>
+            <div class="meta">Todo dia ${c.dia} ${badge}</div>
+            ${pagaInfo}
+          </div>
+          <div class="valor num">${fmtBRL(c.valor)}</div>
+        </div>
+        ${matchHtml}
+        <div class="actions">
+          <label class="row" style="gap:6px;">
+            <span class="lbl">Ativa</span>
+            <span class="switch"><input type="checkbox" ${c.ativa?'checked':''} data-toggle-ativa="${c.id}"><span class="slider"></span></span>
+          </label>
+          ${st.status!=='paga' ? `<button class="btn btn-ghost btn-sm" data-marcar-paga="${c.id}">Marcar como paga</button>` : `<button class="btn btn-ghost btn-sm" data-desmarcar-paga="${c.id}">Desfazer</button>`}
+          <button class="btn btn-ghost btn-sm" data-editar-conta="${c.id}">Editar</button>
+          <button class="btn btn-danger-ghost btn-sm" data-excluir-conta="${c.id}">Excluir</button>
+        </div>
+      </div>`;
+    }).join('');
+  }
+}
+
+function renderPrevisao(){
+  const u = ultimaTransacao();
+  const saldoEl = document.getElementById('prevSaldoAtual');
+  const dataEl = document.getElementById('prevSaldoAtualData');
+  if (!u){
+    saldoEl.textContent = 'R$ 0,00';
+    saldoEl.style.color = 'var(--navy)';
+    dataEl.textContent = 'Importe um extrato para começar.';
+  } else {
+    saldoEl.textContent = fmtBRL(u.saldoAcumulado);
+    saldoEl.style.color = u.saldoAcumulado < 0 ? 'var(--red)' : 'var(--navy)';
+    dataEl.textContent = `Referente a ${u.data}`;
+  }
+
+  // histórico recente (últimos 10 dias com lançamento)
+  const dias = agruparPorDia();
+  const diasArr = [...dias.keys()].sort().reverse().slice(0, 10);
+  const histEl = document.getElementById('prevHistorico');
+  if (!diasArr.length){
+    histEl.innerHTML = `<div class="empty" style="padding:14px;"><div class="t2">Sem histórico ainda.</div></div>`;
+  } else {
+    histEl.innerHTML = diasArr.map(diaISO=>{
+      const txs = dias.get(diaISO);
+      const saldoDia = txs[txs.length-1].saldoAcumulado;
+      return `<div class="row" style="padding:8px 0;border-bottom:1px solid var(--line);">
+        <span class="lbl">${fromISO(diaISO)}</span>
+        <span class="num" style="font-weight:700;color:${saldoDia<0?'var(--red)':'var(--ink)'};">${fmtBRL(saldoDia)}</span>
+      </div>`;
+    }).join('');
+  }
+
+  // previsão futura (horizonte maior, cobrindo os próximos ~2 meses)
+  const projCard = document.getElementById('projecaoCard');
+  const alertaCard = document.getElementById('prevAlertaCard');
+  const proj = calcularProjecao(62);
+  if (!proj || !STATE.contasFixas.some(c=>c.ativa)){
+    projCard.style.display = 'none';
+    alertaCard.style.display = 'none';
+  } else {
+    projCard.style.display = 'block';
+    const tl = document.getElementById('projecaoTimeline');
+    if (!proj.eventos.length){
+      tl.innerHTML = `<div class="empty" style="padding:14px;"><div class="t2">Nenhuma conta em aberto nos próximos dias.</div></div>`;
+    } else {
+      tl.innerHTML = proj.eventos.map(e=>`
+        <div class="timeline-item">
+          <div class="dot" style="background:${e.saldoApos<0?'var(--red)':'var(--amber)'};"></div>
+          <div class="body">
+            <div class="nm">${escapeHtml(e.nome)}</div>
+            <div class="dt">${fromISO(e.dataISO)}</div>
+            <div class="after">saldo após: <b class="num" style="color:${e.saldoApos<0?'var(--red)':'inherit'};">${fmtBRL(e.saldoApos)}</b></div>
+          </div>
+          <div class="vv num">− ${fmtBRL(e.valor)}</div>
+        </div>
+      `).join('');
+    }
+    const finalBox = document.getElementById('projecaoFinal');
+    finalBox.style.display = 'block';
+    finalBox.className = 'balanco-box ' + (proj.saldoFinal >= 0 ? 'pos' : 'neg');
+    finalBox.innerHTML = `<div class="l">Saldo projetado em ${fromISO(proj.eventos.length ? proj.eventos[proj.eventos.length-1].dataISO : proj.dataBaseISO)}</div>
+      <div class="v num">${fmtBRL(proj.saldoFinal)}</div>`;
+
+    // alerta: menor ponto da projeção fica negativo?
+    let piorEvento = null;
+    proj.eventos.forEach(e=>{ if (e.saldoApos < 0 && (!piorEvento || e.saldoApos < piorEvento.saldoApos)) piorEvento = e; });
+    if ((proj.saldoAtual < 0) || piorEvento){
+      alertaCard.style.display = 'block';
+      if (proj.saldoAtual < 0){
+        alertaCard.innerHTML = `<h3 style="color:var(--red);">⚠ Seu saldo atual está negativo</h3>
+          <div class="sub" style="margin-bottom:0;">Saldo de ${fmtBRL(proj.saldoAtual)} em ${fromISO(proj.dataBaseISO)}.</div>`;
+      } else {
+        alertaCard.innerHTML = `<h3 style="color:var(--red);">⚠ Atenção ao fluxo de caixa</h3>
+          <div class="sub" style="margin-bottom:0;">Com as contas fixas previstas, seu saldo pode ficar negativo em
+          <b>${fromISO(piorEvento.dataISO)}</b> (${escapeHtml(piorEvento.nome)}), chegando a
+          <b class="num" style="color:var(--red);">${fmtBRL(piorEvento.saldoApos)}</b>.</div>`;
+      }
+    } else {
+      alertaCard.style.display = 'none';
+    }
+  }
+}
+
+function renderResumo(){
+  const sel = document.getElementById('mesSelect');
+  const meses = mesesDisponiveis();
+  const valorAtual = sel.value;
+  sel.innerHTML = meses.map(m=>`<option value="${m}">${mesAnoLabel(m)}</option>`).join('');
+  if (!meses.length){
+    sel.innerHTML = `<option>Sem dados ainda</option>`;
+  } else if (meses.includes(valorAtual)) {
+    sel.value = valorAtual;
+  } else {
+    sel.value = meses[meses.length-1];
+  }
+  atualizarResumoMes();
+}
+
+function renderCategoriaBreakdown(elId, entries, total, cor){
+  const el = document.getElementById(elId);
+  if (!entries.length){
+    el.innerHTML = `<div class="empty" style="padding:14px;"><div class="t2">Sem lançamentos nessa categoria este mês.</div></div>`;
+    return;
+  }
+  el.innerHTML = entries.map(([nome, valor])=>{
+    const pct = total ? (valor/total*100) : 0;
+    return `<div class="cat-row">
+      <div class="cr-top"><span class="nm">${escapeHtml(nome)}</span><span class="vv num">${fmtBRL(valor)}</span></div>
+      <div class="cr-bar"><div style="width:${pct}%;background:${cor};"></div></div>
+    </div>`;
+  }).join('');
+}
+
+function atualizarResumoMes(){
+  const sel = document.getElementById('mesSelect');
+  const mesAno = sel.value;
+  const box = resumoDoMes(mesAno);
+
+  document.getElementById('resReceitas').textContent = fmtBRL(box.totalCredito);
+  document.getElementById('resDespesas').textContent = fmtBRL(box.totalDebito);
+
+  const total = box.totalCredito + box.totalDebito;
+  const pctC = total ? (box.totalCredito/total*100) : 50;
+  document.getElementById('resBar').innerHTML =
+    `<div class="bar-c" style="width:${pctC}%"></div><div class="bar-d" style="width:${100-pctC}%"></div>`;
+
+  const balBox = document.getElementById('resBalancoBox');
+  balBox.className = 'balanco-box ' + (box.balanco >= 0 ? 'pos' : 'neg');
+  document.getElementById('resBalanco').textContent = (box.balanco>=0?'+ ':'− ') + fmtBRL(Math.abs(box.balanco));
+
+  document.getElementById('resSaldoIni').textContent = box.saldoInicial!==null ? fmtBRL(box.saldoInicial) : '—';
+  document.getElementById('resSaldoFim').textContent = box.saldoFinal!==null ? fmtBRL(box.saldoFinal) : '—';
+
+  renderCategoriaBreakdown('resCatReceitas', categoriaBreakdown(box.transacoes,'credito'), box.totalCredito, 'var(--teal)');
+  renderCategoriaBreakdown('resCatDespesas', categoriaBreakdown(box.transacoes,'debito'), box.totalDebito, 'var(--red)');
+
+  const txList = document.getElementById('resTxList');
+  if (!box.transacoes.length){
+    txList.innerHTML = `<div class="empty" style="padding:16px;"><div class="t2">Sem lançamentos nesse mês.</div></div>`;
+  } else {
+    txList.innerHTML = [...box.transacoes].reverse().map(t=>`
+      <div class="tx-item" data-open-tx="${t.id}">
+        <div>
+          <div class="desc">${escapeHtml(t.descricao)}</div>
+          <div class="doc">${t.data}</div>
+          <span class="cat">${escapeHtml(t.categoria||'')}</span>
+        </div>
+        <div class="val ${t.tipo}">${t.tipo==='credito'?'+':'−'} ${fmtBRL(t.valor)}</div>
+      </div>
+    `).join('');
+  }
+}
+
+/* ============================================================
+   RELATÓRIO PARA COMPARTILHAR
+   ============================================================ */
+function gerarTextoRelatorio(mesAno){
+  const box = resumoDoMes(mesAno);
+  const receitasCat = categoriaBreakdown(box.transacoes, 'credito');
+  const despesasCat = categoriaBreakdown(box.transacoes, 'debito');
+
+  let t = `*Resumo financeiro — ${mesAnoLabel(mesAno)}*\n\n`;
+  t += `💰 Receitas: ${fmtBRL(box.totalCredito)}\n`;
+  t += `💸 Despesas: ${fmtBRL(box.totalDebito)}\n`;
+  t += `📊 Balanço do mês: ${box.balanco>=0?'+':'−'} ${fmtBRL(Math.abs(box.balanco))}\n\n`;
+  t += `Saldo inicial: ${box.saldoInicial!==null?fmtBRL(box.saldoInicial):'—'}\n`;
+  t += `Saldo final: ${box.saldoFinal!==null?fmtBRL(box.saldoFinal):'—'}\n\n`;
+
+  t += `*Receitas por categoria*\n`;
+  if (!receitasCat.length) t += `(sem receitas no mês)\n`;
+  receitasCat.forEach(([nome, valor])=>{ t += `• ${nome}: ${fmtBRL(valor)}\n`; });
+
+  t += `\n*Despesas por categoria*\n`;
+  if (!despesasCat.length) t += `(sem despesas no mês)\n`;
+  despesasCat.forEach(([nome, valor])=>{ t += `• ${nome}: ${fmtBRL(valor)}\n`; });
+
+  return t;
+}
+
+let relatorioMesAtual = null;
+
+document.getElementById('btnGerarRelatorio').addEventListener('click', ()=>{
+  const mesAno = document.getElementById('mesSelect').value;
+  if (!mesAno || !/^\d{4}-\d{2}$/.test(mesAno)){
+    showNote('Importe um extrato ou cadastre lançamentos primeiro.');
+    return;
+  }
+  relatorioMesAtual = mesAno;
+  document.getElementById('relatorioTexto').value = gerarTextoRelatorio(mesAno);
+  document.getElementById('modalRelatorio').style.display = 'flex';
+});
+document.getElementById('btnFecharRelatorio').addEventListener('click', ()=>{
+  document.getElementById('modalRelatorio').style.display = 'none';
+});
+document.getElementById('btnCopiarRelatorio').addEventListener('click', async ()=>{
+  const texto = document.getElementById('relatorioTexto').value;
+  try{
+    await navigator.clipboard.writeText(texto);
+    showNote('Resumo copiado! Cole no WhatsApp ou onde precisar.');
+  }catch(e){
+    document.getElementById('relatorioTexto').select();
+    showNote('Selecione o texto acima e copie manualmente.');
+  }
+});
+document.getElementById('btnCompartilharRelatorio').addEventListener('click', async ()=>{
+  const texto = document.getElementById('relatorioTexto').value;
+  if (navigator.share){
+    try{
+      await navigator.share({ text: texto, title: 'Resumo financeiro' });
+      return;
+    }catch(e){ /* usuário cancelou ou não suportado, cai no fallback */ }
+  }
+  try{
+    await navigator.clipboard.writeText(texto);
+    showNote('Compartilhamento direto não disponível — resumo copiado, cole onde precisar.');
+  }catch(e){
+    showNote('Copie o texto acima manualmente para compartilhar.');
+  }
+});
+document.getElementById('btnPdfRelatorio').addEventListener('click', ()=>{
+  if (!relatorioMesAtual) return;
+  try{
+    const { jsPDF } = window.jspdf;
+    const doc = new jsPDF();
+    const texto = document.getElementById('relatorioTexto').value;
+    const linhas = texto.split('\n').map(l => l.replace(/\*/g,''));
+    doc.setFont('helvetica','bold');
+    doc.setFontSize(14);
+    doc.text(`Resumo financeiro`, 14, 18);
+    doc.setFontSize(11);
+    doc.setFont('helvetica','normal');
+    let y = 30;
+    linhas.forEach(linha=>{
+      if (y > 280){ doc.addPage(); y = 20; }
+      doc.text(linha || ' ', 14, y);
+      y += 7;
+    });
+    doc.save(`resumo-${relatorioMesAtual}.pdf`);
+  }catch(e){
+    console.error(e);
+    showNote('Não consegui gerar o PDF agora. Use "Copiar texto" para enviar o resumo.');
+  }
+});
+
+/* ============================================================
+   MODAL DE LANÇAMENTO (novo / editar)
+   ============================================================ */
+let editandoTxId = null;
+let tipoSelecionado = 'credito';
+
+let ultimaCategoriaValida = null;
+function preencherCategorias(manterSelecao){
+  const sel = document.getElementById('tCategoria');
+  const anterior = manterSelecao ? sel.value : null;
+  const cats = categoriasDisponiveis(tipoSelecionado);
+  sel.innerHTML = cats.map(c=>`<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join('') +
+    `<option value="__nova__">+ Criar nova categoria…</option>`;
+  if (anterior && cats.includes(anterior)) sel.value = anterior;
+  ultimaCategoriaValida = sel.value === '__nova__' ? cats[0] : sel.value;
+}
+function setTipoSelecionado(tipo){
+  tipoSelecionado = tipo;
+  document.getElementById('btnTipoCredito').className = tipo==='credito' ? 'on-credito' : '';
+  document.getElementById('btnTipoDebito').className = tipo==='debito' ? 'on-debito' : '';
+  preencherCategorias();
+}
+document.getElementById('btnTipoCredito').addEventListener('click', ()=> setTipoSelecionado('credito'));
+document.getElementById('btnTipoDebito').addEventListener('click', ()=> setTipoSelecionado('debito'));
+
+document.getElementById('tCategoria').addEventListener('change', (e)=>{
+  if (e.target.value === '__nova__'){
+    document.getElementById('catNomeInput').value = '';
+    document.getElementById('modalCategoria').style.display = 'flex';
+  } else {
+    ultimaCategoriaValida = e.target.value;
+  }
+});
+document.getElementById('btnCancelarCategoria').addEventListener('click', ()=>{
+  document.getElementById('tCategoria').value = ultimaCategoriaValida;
+  document.getElementById('modalCategoria').style.display = 'none';
+});
+document.getElementById('btnSalvarCategoria').addEventListener('click', async ()=>{
+  const nome = document.getElementById('catNomeInput').value.trim();
+  if (!nome){ showNote('Digite um nome para a categoria.'); return; }
+  const existentes = categoriasDisponiveis(tipoSelecionado);
+  const jaExiste = existentes.some(c => c.toLowerCase() === nome.toLowerCase());
+  if (!jaExiste){
+    if (!STATE.categoriasCustom[tipoSelecionado]) STATE.categoriasCustom[tipoSelecionado] = [];
+    STATE.categoriasCustom[tipoSelecionado].push(nome);
+    await salvarCategoriasCustom();
+  }
+  preencherCategorias();
+  document.getElementById('tCategoria').value = nome;
+  ultimaCategoriaValida = nome;
+  document.getElementById('modalCategoria').style.display = 'none';
+  renderConfigCategorias();
+  showNote('Categoria criada.');
+});
+
+function renderConfigCategorias(){
+  const renderLista = (tipo, elId) => {
+    const el = document.getElementById(elId);
+    const lista = STATE.categoriasCustom[tipo] || [];
+    if (!lista.length){
+      el.innerHTML = `<div class="lbl" style="font-style:italic;">Nenhuma categoria personalizada ainda.</div>`;
+      return;
+    }
+    el.innerHTML = lista.map(c => `
+      <span class="badge muted" style="margin:0 6px 6px 0;display:inline-flex;align-items:center;gap:5px;">
+        ${escapeHtml(c)}
+        <button data-del-cat="${tipo}::${escapeHtml(c)}" style="border:none;background:none;color:inherit;cursor:pointer;font-size:12px;padding:0;">✕</button>
+      </span>
+    `).join('');
+  };
+  renderLista('credito', 'listaCatCustomCredito');
+  renderLista('debito', 'listaCatCustomDebito');
+}
+document.getElementById('listaCatCustomCredito').addEventListener('click', excluirCategoriaCustom);
+document.getElementById('listaCatCustomDebito').addEventListener('click', excluirCategoriaCustom);
+async function excluirCategoriaCustom(e){
+  const btn = e.target.closest('[data-del-cat]');
+  if (!btn) return;
+  const [tipo, nome] = btn.dataset.delCat.split('::');
+  if (!confirm(`Remover a categoria "${nome}"? Lançamentos já classificados com ela não serão alterados.`)) return;
+  STATE.categoriasCustom[tipo] = (STATE.categoriasCustom[tipo]||[]).filter(c=>c!==nome);
+  await salvarCategoriasCustom();
+  renderConfigCategorias();
+}
+
+function abrirModalTx(tx){
+  editandoTxId = tx ? tx.id : null;
+  document.getElementById('modalTxTitulo').textContent = tx ? 'Editar lançamento' : 'Novo lançamento';
+  setTipoSelecionado(tx ? tx.tipo : 'credito');
+  document.getElementById('tDescricao').value = tx ? tx.descricao : '';
+  document.getElementById('tValor').value = tx ? tx.valor : '';
+  document.getElementById('tData').value = tx ? tx.dataISO : new Date().toISOString().slice(0,10);
+  if (tx && tx.categoria){
+    document.getElementById('tCategoria').value = tx.categoria;
+    ultimaCategoriaValida = tx.categoria;
+  }
+  document.getElementById('btnExcluirTx').style.display = tx ? 'inline-flex' : 'none';
+  document.getElementById('modalTx').style.display = 'flex';
+}
+
+document.getElementById('btnNovoLancamento').addEventListener('click', ()=> abrirModalTx(null));
+document.getElementById('btnCancelarTx').addEventListener('click', ()=>{
+  document.getElementById('modalTx').style.display = 'none';
+});
+
+document.getElementById('btnSalvarTx').addEventListener('click', async ()=>{
+  const descricao = document.getElementById('tDescricao').value.trim();
+  const valor = parseFloat(document.getElementById('tValor').value);
+  const dataISO = document.getElementById('tData').value;
+  const categoria = document.getElementById('tCategoria').value;
+  if (!descricao || isNaN(valor) || valor<=0 || !dataISO){
+    showNote('Preencha descrição, valor e data corretamente.');
+    return;
+  }
+  if (editandoTxId){
+    const t = STATE.transacoes.find(t=>t.id===editandoTxId);
+    Object.assign(t, { descricao, valor, tipo: tipoSelecionado, categoria, dataISO, data: fromISO(dataISO) });
+  } else {
+    STATE.seq += 1;
+    STATE.transacoes.push({
+      id: uid('tx'), ordem: STATE.seq, origem: 'manual',
+      data: fromISO(dataISO), dataISO, descricao, docto: null,
+      valor, tipo: tipoSelecionado, categoria, saldoBanco: null
+    });
+    await salvarSeq();
+  }
+  await salvarTransacoes();
+  document.getElementById('modalTx').style.display = 'none';
+  renderTudo();
+  showNote('Lançamento salvo.');
+});
+
+document.getElementById('btnExcluirTx').addEventListener('click', async ()=>{
+  if (!editandoTxId) return;
+  if (!confirm('Excluir este lançamento?')) return;
+  STATE.transacoes = STATE.transacoes.filter(t=>t.id!==editandoTxId);
+  await salvarTransacoes();
+  document.getElementById('modalTx').style.display = 'none';
+  renderTudo();
+});
+
+function abrirTxPorId(id){
+  const t = STATE.transacoes.find(t=>t.id===id);
+  if (t) abrirModalTx(t);
+}
+document.getElementById('listaExtrato').addEventListener('click', (e)=>{
+  const el = e.target.closest('[data-open-tx]');
+  if (el) abrirTxPorId(el.dataset.openTx);
+});
+document.getElementById('resTxList').addEventListener('click', (e)=>{
+  const el = e.target.closest('[data-open-tx]');
+  if (el) abrirTxPorId(el.dataset.openTx);
+});
+
+/* ============================================================
+   EVENTOS GERAIS
+   ============================================================ */
+document.querySelectorAll('.tab-btn').forEach(btn=>{
+  btn.addEventListener('click', ()=>{
+    document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
+    document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById('view-'+btn.dataset.tab).classList.add('active');
+  });
+});
+
+document.getElementById('fileInput').addEventListener('change', (e)=>{
+  const file = e.target.files[0];
+  if (file) handlePDF(file);
+  e.target.value = '';
+});
+
+document.getElementById('btnCancelarImport').addEventListener('click', ()=>{
+  document.getElementById('modalRevisao').style.display = 'none';
+  stagingImport = null;
+});
+document.getElementById('btnConfirmarImport').addEventListener('click', confirmarImportacao);
+
+document.getElementById('btnNovaConta').addEventListener('click', ()=> abrirModalConta(null));
+document.getElementById('btnCancelarConta').addEventListener('click', ()=>{
+  document.getElementById('modalConta').style.display = 'none';
+});
+
+let editandoContaId = null;
+function abrirModalConta(conta){
+  editandoContaId = conta ? conta.id : null;
+  document.getElementById('modalContaTitulo').textContent = conta ? 'Editar conta fixa' : 'Nova conta fixa';
+  document.getElementById('fNome').value = conta ? conta.nome : '';
+  document.getElementById('fValor').value = conta ? conta.valor : '';
+  document.getElementById('fDia').value = conta ? conta.dia : '';
+  document.getElementById('fPalavra').value = conta ? (conta.palavraChave||'') : '';
+  document.getElementById('modalConta').style.display = 'flex';
+}
+
+document.getElementById('btnSalvarConta').addEventListener('click', async ()=>{
+  const nome = document.getElementById('fNome').value.trim();
+  const valor = parseFloat(document.getElementById('fValor').value);
+  const dia = parseInt(document.getElementById('fDia').value, 10);
+  const palavraChave = document.getElementById('fPalavra').value.trim();
+  if (!nome || isNaN(valor) || !dia || dia<1 || dia>31){
+    showNote('Preencha nome, valor e um dia de vencimento válido (1 a 31).');
+    return;
+  }
+  if (editandoContaId){
+    const c = STATE.contasFixas.find(c=>c.id===editandoContaId);
+    Object.assign(c, { nome, valor, dia, palavraChave });
+  } else {
+    STATE.contasFixas.push({ id: uid('conta'), nome, valor, dia, palavraChave, ativa: true });
+  }
+  await salvarContas();
+  document.getElementById('modalConta').style.display = 'none';
+  renderTudo();
+  showNote('Conta fixa salva.');
+});
+
+document.getElementById('listaContas').addEventListener('click', async (e)=>{
+  const hojeISO = new Date().toISOString().slice(0,10);
+  const mesAtual = hojeISO.slice(0,7);
+
+  const bEdit = e.target.closest('[data-editar-conta]');
+  if (bEdit){
+    const c = STATE.contasFixas.find(c=>c.id===bEdit.dataset.editarConta);
+    abrirModalConta(c);
+    return;
+  }
+  const bDel = e.target.closest('[data-excluir-conta]');
+  if (bDel){
+    if (!confirm('Excluir esta conta fixa?')) return;
+    STATE.contasFixas = STATE.contasFixas.filter(c=>c.id!==bDel.dataset.excluirConta);
+    await salvarContas();
+    renderTudo();
+    return;
+  }
+  const bPaga = e.target.closest('[data-marcar-paga]');
+  if (bPaga){
+    const id = bPaga.dataset.marcarPaga;
+    const conta = STATE.contasFixas.find(c=>c.id===id);
+    STATE.pagamentos[chavePagamento(id, mesAtual)] = { pago:true, valorPago: conta.valor, dataPagamento: fromISO(hojeISO) };
+    await salvarPagamentos();
+    renderTudo();
+    return;
+  }
+  const bDesmarcar = e.target.closest('[data-desmarcar-paga]');
+  if (bDesmarcar){
+    const id = bDesmarcar.dataset.desmarcarPaga;
+    delete STATE.pagamentos[chavePagamento(id, mesAtual)];
+    await salvarPagamentos();
+    renderTudo();
+    return;
+  }
+  const bMatch = e.target.closest('[data-confirmar-match]');
+  if (bMatch){
+    const contaId = bMatch.dataset.confirmarMatch;
+    const txId = bMatch.dataset.tx;
+    const tx = STATE.transacoes.find(t=>t.id===txId);
+    STATE.pagamentos[chavePagamento(contaId, mesAtual)] = {
+      pago:true, transacaoId: txId, valorPago: tx.valor, dataPagamento: tx.data
+    };
+    await salvarPagamentos();
+    renderTudo();
+    showNote('Pagamento confirmado e conferido com o extrato.');
+    return;
+  }
+});
+
+document.getElementById('listaContas').addEventListener('change', async (e)=>{
+  const t = e.target.closest('[data-toggle-ativa]');
+  if (!t) return;
+  const c = STATE.contasFixas.find(c=>c.id===t.dataset.toggleAtiva);
+  c.ativa = t.checked;
+  await salvarContas();
+  renderTudo();
+});
+
+document.getElementById('mesSelect').addEventListener('change', atualizarResumoMes);
+
+document.getElementById('btnGear').addEventListener('click', ()=>{
+  renderConfigCategorias();
+  document.getElementById('modalConfig').style.display = 'flex';
+});
+document.getElementById('btnFecharConfig').addEventListener('click', ()=>{
+  document.getElementById('modalConfig').style.display = 'none';
+});
+document.getElementById('btnExportar').addEventListener('click', ()=>{
+  const backup = { transacoes: STATE.transacoes, contasFixas: STATE.contasFixas, pagamentos: STATE.pagamentos, seq: STATE.seq };
+  const blob = new Blob([JSON.stringify(backup, null, 2)], {type:'application/json'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = 'backup-meu-financeiro.json';
+  a.click();
+  URL.revokeObjectURL(url);
+});
+document.getElementById('btnLimparTudo').addEventListener('click', async ()=>{
+  if (!confirm('Isso vai apagar TODOS os lançamentos e contas fixas salvos aqui. Deseja continuar?')) return;
+  STATE = { transacoes:[], contasFixas:[], pagamentos:{}, seq:0 };
+  await Promise.all([salvarTransacoes(), salvarContas(), salvarPagamentos(), salvarSeq()]);
+  document.getElementById('modalConfig').style.display = 'none';
+  renderTudo();
+  showNote('Todos os dados foram apagados.');
+});
+
+/* ============================================================
+   INIT
+   ============================================================ */
+(async function init(){
+  preencherCategorias();
+  const removidos = await carregarTudo();
+  document.getElementById('loadingScreen').style.display = 'none';
+  document.getElementById('app').style.display = 'flex';
+  renderTudo();
+  if (removidos > 0){
+    showNote(`${removidos} lançamento(s) duplicado(s) encontrados e removidos.`, 4000);
+  }
+})();
+</script>
+
+</body>
+</html>
